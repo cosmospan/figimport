@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const sharp = require('sharp');
 const serializePage = require('./serializer');
 
-const SERVER_VERSION = '2026.12.03-6';
+const SERVER_VERSION = '2026.12.03-7';
 const PORT = Number(process.env.PORT || 8787);
 const ALLOW_PRIVATE = process.env.ALLOW_PRIVATE_HOSTS === '1';
 const MAX_CONCURRENT = Number(process.env.MAX_CONCURRENT || 2);
@@ -254,10 +254,16 @@ async function capture({ url, width = 1440, height = 900, screenshot = false, wa
     // Report every observed element as visible so the page renders its "revealed" state.
     // Capped, so infinite-scroll sentinels can't load pages forever.
     await ctx.addInitScript(() => {
-      if (!window.IntersectionObserver) return;
+      const NativeIO = window.IntersectionObserver;
+      if (!NativeIO) return;
       let budget = 600;
       class AlwaysVisibleObserver {
-        constructor(cb) { this.cb = cb; this.els = new Set(); }
+        constructor(cb, opts) {
+          // Only viewport observers (scroll-reveal) are faked. Observers with their own root
+          // (e.g. a nav measuring which items fit) must get real answers, or layouts break.
+          if (opts && opts.root && opts.root !== document && opts.root !== document.documentElement) return new NativeIO(cb, opts);
+          this.cb = cb; this.els = new Set();
+        }
         observe(el) {
           if (!el || this.els.has(el)) return;
           this.els.add(el);

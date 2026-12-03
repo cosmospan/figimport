@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const sharp = require('sharp');
 const serializePage = require('./serializer');
 
-const SERVER_VERSION = '2026.12.03-8';
+const SERVER_VERSION = '2026.12.03-9';
 const PORT = Number(process.env.PORT || 8787);
 const ALLOW_PRIVATE = process.env.ALLOW_PRIVATE_HOSTS === '1';
 const MAX_CONCURRENT = Number(process.env.MAX_CONCURRENT || 2);

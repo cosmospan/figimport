@@ -765,6 +765,30 @@ module.exports = function serializePage(opts) {
       });
       var fsz = oe.getAttribute('font-size');
       if (fsz && /em|%/.test(fsz)) ce.setAttribute('font-size', getComputedStyle(oe).fontSize);
+      // Figma's SVG import ignores dominant-baseline / alignment-baseline and handles anchors and
+      // dx/dy loosely. Pin <text> to where the browser actually drew it: left edge + alphabetic baseline.
+      if (oe.tagName.toLowerCase() === 'text' && !oe.querySelector('tspan, textPath')) {
+        try {
+          var tcs = getComputedStyle(oe);
+          var db = (oe.getAttribute('dominant-baseline') || tcs.dominantBaseline || 'auto');
+          var ab = (oe.getAttribute('alignment-baseline') || 'auto');
+          var anchor = oe.getAttribute('text-anchor') || tcs.textAnchor || 'start';
+          var needs = !/^(auto|alphabetic)$/.test(db) || !/^(auto|alphabetic|baseline)$/.test(ab) || anchor !== 'start' || oe.getAttribute('dy') || oe.getAttribute('dx');
+          if (needs && oe.textContent.trim()) {
+            var bb = oe.getBBox();
+            probe.font = tcs.fontStyle + ' ' + tcs.fontWeight + ' ' + tcs.fontSize + ' ' + tcs.fontFamily;
+            var tm = probe.measureText(oe.textContent);
+            var asc = tm.fontBoundingBoxAscent || px(tcs.fontSize) * 0.8;
+            var desc = tm.fontBoundingBoxDescent || px(tcs.fontSize) * 0.2;
+            // bbox height is the font box (ascent + descent); centre it to be robust to rounding
+            var baseline = bb.y + (bb.height - (asc + desc)) / 2 + asc;
+            ce.setAttribute('x', String(Math.round(bb.x * 100) / 100));
+            ce.setAttribute('y', String(Math.round(baseline * 100) / 100));
+            ['dominant-baseline', 'alignment-baseline', 'dx', 'dy'].forEach(function (a) { ce.removeAttribute(a); });
+            ce.setAttribute('text-anchor', 'start');
+          }
+        } catch (e) { /* keep original attributes */ }
+      }
     }
     // inline <use href="#id"> references
     var uses = clone.querySelectorAll('use');

@@ -10,6 +10,7 @@ const { chromium } = require('playwright');
 const sharp = require('sharp');
 const serializePage = require('./serializer');
 
+const SERVER_VERSION = '2026.12.03-6';
 const PORT = Number(process.env.PORT || 8787);
 const ALLOW_PRIVATE = process.env.ALLOW_PRIVATE_HOSTS === '1';
 const MAX_CONCURRENT = Number(process.env.MAX_CONCURRENT || 2);
@@ -391,7 +392,7 @@ function send(res, status, obj) {
 const server = http.createServer(async (req, res) => {
   if (req.method === 'OPTIONS') return send(res, 204, {});
   const path = req.url.split('?')[0];
-  if (req.method === 'GET' && path === '/health') return send(res, 200, { ok: true, active, queued: queue.length });
+  if (req.method === 'GET' && path === '/health') return send(res, 200, { ok: true, version: SERVER_VERSION, active, queued: queue.length });
   if (req.method !== 'POST' || path !== '/capture') return send(res, 404, { error: 'Not found' });
   if (API_KEY && req.headers['x-api-key'] !== API_KEY) return send(res, 401, { error: 'Invalid API key' });
   let raw = '';
@@ -404,6 +405,12 @@ const server = http.createServer(async (req, res) => {
     try {
       const tree = await capture(body);
       tree.ms = Date.now() - t0;
+      tree.serverVersion = SERVER_VERSION;
+      // Debug aid: the layout of the last import (no image data) next to this file.
+      try {
+        const slim = JSON.stringify({ ...tree, assets: Object.keys(tree.assets), screenshot: undefined }, null, 1);
+        require('fs').writeFileSync(require('path').join(__dirname, 'last-capture.json'), slim);
+      } catch (e) { /* read-only folder */ }
       console.log(`[capture] ${body.url} @${body.width} → ${tree.nodeCount} nodes, ${Object.keys(tree.assets).length} assets, ${tree.ms}ms`);
       send(res, 200, tree);
     } catch (e) {
@@ -414,6 +421,6 @@ const server = http.createServer(async (req, res) => {
 });
 
 if (require.main === module) {
-  server.listen(PORT, () => console.log(`URL→Figma capture server on http://localhost:${PORT}`));
+  server.listen(PORT, () => console.log(`URL→Figma capture server ${SERVER_VERSION} on http://localhost:${PORT}`));
 }
 module.exports = { capture, server };

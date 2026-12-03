@@ -82,6 +82,7 @@
   var SERVER_URL = 'http://localhost:8787';
   var API_KEY = '';
 
+  var EXPECTED_SERVER = '2026.12.03-6'; // bump together with SERVER_VERSION in server/server.js
   var $ = function (id) { return document.getElementById(id); };
   var post = function (m) { parent.postMessage({ pluginMessage: m }, '*'); };
   var busy = false;
@@ -192,6 +193,7 @@
       var label = '(' + i + '/' + s.viewports.length + ') ';
       setStatus(label + 'Rendering ' + url + ' at ' + w + 'px…'); setBar(0.15);
       return capture(s, url, w).then(function (tree) {
+        if (tree.serverVersion !== EXPECTED_SERVER) warnings.push('the capture server is out of date \u2014 restart it (Ctrl+C, then start-server.command) to get the latest fixes');
         if (tree.truncated) warnings.push('page was very large, some layers were skipped');
         setStatus(label + 'Building ' + tree.nodeCount + ' layers…'); setBar(0.5);
         return build(tree, s);
@@ -199,7 +201,7 @@
     }
     next().then(function () {
       setBar(1);
-      setStatus('Done' + (warnings.length ? ' — ' + warnings[0] : '') + '.');
+      setStatus('Done' + (warnings.length ? ' \u2014 ' + warnings[0] : '') + '.', warnings.length ? 'error' : null);
       post({ type: 'notify', message: 'Imported ' + url });
     }).catch(function (e) {
       setBar(null); setStatus(e.message, 'error');

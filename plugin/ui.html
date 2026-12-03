@@ -76,20 +76,12 @@
     </div>
   </details>
 
-  <details id="adv">
-    <summary>Capture server</summary>
-    <div class="inner">
-      <label class="field">Server URL
-        <input id="server" type="text" placeholder="http://localhost:8787" spellcheck="false">
-      </label>
-      <label class="field">API key (optional)
-        <input id="apikey" type="password" placeholder="Only if your server sets API_KEY">
-      </label>
-      <div class="hint">Pages are rendered in headless Chrome on this server, then rebuilt here as frames, text, images and vectors.</div>
-    </div>
-  </details>
 </main>
 <script>
+  // Capture server: fixed in the plugin, not user-configurable.
+  var SERVER_URL = 'http://localhost:8787';
+  var API_KEY = ''; // set if the server is started with API_KEY
+
   var $ = function (id) { return document.getElementById(id); };
   var post = function (m) { parent.postMessage({ pluginMessage: m }, '*'); };
   var busy = false;
@@ -104,8 +96,8 @@
   }
   function settings() {
     return {
-      server: $('server').value.trim() || 'http://localhost:8787',
-      apiKey: $('apikey').value,
+      server: SERVER_URL,
+      apiKey: API_KEY,
       theme: $('theme').value,
       screenshot: $('screenshot').checked,
       viewports: Array.prototype.map.call(document.querySelectorAll('#viewports input:checked'), function (i) { return +i.value; }),
@@ -130,8 +122,6 @@
     var m = e.data.pluginMessage; if (!m) return;
     if (m.type === 'settings') {
       var s = m.settings;
-      if (s.server) $('server').value = s.server;
-      if (s.apiKey) $('apikey').value = s.apiKey;
       if (s.theme) $('theme').value = s.theme;
       $('screenshot').checked = !!s.screenshot;
       if (s.viewports && s.viewports.length) document.querySelectorAll('#viewports input').forEach(function (i) { i.checked = s.viewports.indexOf(+i.value) >= 0; });
@@ -162,7 +152,7 @@
         return j;
       });
     }, function () {
-      throw new Error('Can’t reach the capture server at ' + s.server + '. Is it running? (Open “Capture server” below to change it.)');
+      throw new Error('Can’t reach the capture server at ' + s.server + '. Start it with start-server.command (or npm start in the server folder) and try again.');
     });
   }
 

@@ -1,7 +1,7 @@
 // URL to Design — Figma main thread.
 // Receives a captured layer tree from the UI and builds native Figma layers.
 
-figma.showUI(__html__, { width: 360, height: 620, themeColors: true });
+figma.showUI(__html__, { width: 360, height: 560, themeColors: true });
 
 var SETTINGS_KEY = 'url-to-design-settings';
 

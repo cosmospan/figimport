@@ -78,9 +78,9 @@
 
 </main>
 <script>
-  // Capture server: fixed in the plugin, not user-configurable.
+  // Capture server comes from code.js (SERVER_URL / API_KEY there).
   var SERVER_URL = 'http://localhost:8787';
-  var API_KEY = ''; // set if the server is started with API_KEY
+  var API_KEY = '';
 
   var $ = function (id) { return document.getElementById(id); };
   var post = function (m) { parent.postMessage({ pluginMessage: m }, '*'); };
@@ -120,7 +120,10 @@
   var pendingBuild = null;
   window.onmessage = function (e) {
     var m = e.data.pluginMessage; if (!m) return;
-    if (m.type === 'settings') {
+    if (m.type === 'config') {
+      SERVER_URL = m.serverUrl || SERVER_URL;
+      API_KEY = m.apiKey || '';
+    } else if (m.type === 'settings') {
       var s = m.settings;
       if (s.theme) $('theme').value = s.theme;
       $('screenshot').checked = !!s.screenshot;

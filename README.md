@@ -39,7 +39,7 @@ Environment variables:
 | Var | Default | Purpose |
 |---|---|---|
 | `PORT` | 8787 | Port the server listens on |
-| `API_KEY` | (none) | If set, requests must send `X-Api-Key`; put the same value in `API_KEY` in `plugin/ui.html` |
+| `API_KEY` | (none) | If set, requests must send `X-Api-Key`; put the same value in `API_KEY` in `plugin/code.js` |
 | `MAX_CONCURRENT` | 2 | Pages rendered at the same time |
 | `ALLOW_PRIVATE_HOSTS` | off | Set to `1` to capture localhost or intranet URLs. Keep it off on public deployments: the SSRF guard blocks private IPs |
 | `CHROME_PATH` | (bundled) | Use a system Chrome instead of Playwright's bundled Chromium |
@@ -50,7 +50,7 @@ To share the plugin with your team, deploy the server anywhere that runs Docker 
 
 1. Open the Figma desktop app. Go to **Plugins → Development → Import plugin from manifest…** and pick `plugin/manifest.json`.
 2. Run **URL to Design**, paste a URL, choose one or more viewports, and click **Import to Figma**.
-3. The plugin talks to `http://localhost:8787`. To use a deployed server instead, change `SERVER_URL` (and `API_KEY`, if the server sets one) at the top of the script in `plugin/ui.html`.
+3. The plugin talks to `http://localhost:8787`. To use a deployed server instead, change `SERVER_URL` (and `API_KEY`, if the server sets one) at the top of `plugin/code.js`.
 
 If you pick several viewports, the frames are placed side by side. The optional reference screenshot is added as a hidden, locked layer inside each frame, for comparing against the original.
 

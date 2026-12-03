@@ -139,6 +139,15 @@ async function autoScroll(page) {
   });
 }
 
+function findRasterNode(nodes, rid) {
+  for (const n of nodes || []) {
+    if (n.src === rid) return n;
+    const hit = findRasterNode(n.children, rid);
+    if (hit) return hit;
+  }
+  return null;
+}
+
 // ---------------------------------------------------------------- iframes
 function findFrameNode(nodes, id) {
   for (const n of nodes || []) {
@@ -323,9 +332,21 @@ async function capture({ url, width = 1440, height = 900, screenshot = false, wa
             `[data-h2f-raster="${id}"],[data-h2f-raster="${id}"] *{visibility:visible!important}`;
           document.head.appendChild(st);
         }, rid);
-        let png;
+        // Clip to the part of the element that's actually on the page (elements can extend past the
+        // page edge); then move the node to that box so the image isn't stretched.
+        const node = findRasterNode(tree.nodes, rid);
+        let png, clip = null;
+        if (node) {
+          const pw = tree.width, ph = tree.height;
+          const x0 = Math.max(0, node.x), y0 = Math.max(0, node.y);
+          const x1 = Math.min(pw, node.x + node.w), y1 = Math.min(ph, node.y + node.h);
+          if (x1 - x0 >= 1 && y1 - y0 >= 1) clip = { x: x0, y: y0, width: x1 - x0, height: y1 - y0 };
+        }
         try {
-          png = await handle.screenshot({ type: 'png', animations: 'disabled', omitBackground: true, timeout: 5000 });
+          png = clip && frame === page.mainFrame()
+            ? await page.screenshot({ type: 'png', fullPage: true, clip, animations: 'disabled', omitBackground: true, timeout: 8000 })
+            : await handle.screenshot({ type: 'png', animations: 'disabled', omitBackground: true, timeout: 5000 });
+          if (clip && frame === page.mainFrame()) { node.x = clip.x; node.y = clip.y; node.w = clip.width; node.h = clip.height; }
         } finally {
           await frame.evaluate(() => {
             const st = document.getElementById('__h2f_isolate'); if (st) st.remove();

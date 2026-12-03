@@ -748,6 +748,24 @@ module.exports = function serializePage(opts) {
     }
     inline(svgEl, clone);
     for (var i = 0; i < origAll.length; i++) inline(origAll[i], cloneAll[i]);
+    // Percent/em lengths depend on the SVG viewport; Figma's importer resolves them differently,
+    // so write the browser's resolved values (user units) instead.
+    var LEN = ['x', 'y', 'width', 'height', 'cx', 'cy', 'r', 'rx', 'ry', 'x1', 'y1', 'x2', 'y2', 'dx', 'dy'];
+    for (var li = 0; li < origAll.length; li++) {
+      var oe = origAll[li], ce = cloneAll[li];
+      LEN.forEach(function (a) {
+        var v = oe.getAttribute(a);
+        if (!v || !/%|em|ex|rem|vw|vh/.test(v)) return;
+        try {
+          var al = oe[a] && oe[a].baseVal;
+          if (!al) return;
+          var val = (typeof al.value === 'number') ? al.value : (al.numberOfItems ? al.getItem(0).value : null);
+          if (val != null && isFinite(val)) ce.setAttribute(a, String(Math.round(val * 100) / 100));
+        } catch (e) { /* leave as is */ }
+      });
+      var fsz = oe.getAttribute('font-size');
+      if (fsz && /em|%/.test(fsz)) ce.setAttribute('font-size', getComputedStyle(oe).fontSize);
+    }
     // inline <use href="#id"> references
     var uses = clone.querySelectorAll('use');
     for (var u = 0; u < uses.length; u++) {

@@ -1,7 +1,13 @@
 // URL to Design — Figma main thread.
 // Receives a captured layer tree from the UI and builds native Figma layers.
 
+// ---------------------------------------------------------------- config
+// Capture server used by the plugin. Change these to point at a deployed server.
+var SERVER_URL = 'http://localhost:8787';
+var API_KEY = ''; // set if the server is started with API_KEY
+
 figma.showUI(__html__, { width: 360, height: 560, themeColors: true });
+figma.ui.postMessage({ type: 'config', serverUrl: SERVER_URL, apiKey: API_KEY });
 
 var SETTINGS_KEY = 'url-to-design-settings';
 
@@ -280,6 +286,7 @@ function buildSvg(n, parent, parentAbs) {
     parent.appendChild(node);
     node.name = n.name || 'svg';
     node.resize(Math.max(n.w, 0.01), Math.max(n.h, 0.01));
+    if ('clipsContent' in node) node.clipsContent = true; // SVG viewport clips its content
     place(node, n, parentAbs);
     if (n.opacity != null && n.opacity < 1) node.opacity = n.opacity;
     return node;
@@ -297,6 +304,30 @@ function buildSvg(n, parent, parentAbs) {
 function textPaints(st, w, h) {
   if (st.fill) return [gradientPaint(st.fill, w, h)];
   return st.color ? [solid(st.color)] : [];
+}
+
+// A substitute font can be wider than the page's font. For text that must not wrap
+// (single lines, or text with the browser's own line breaks), tighten letter spacing just
+// enough to keep the original width, so it doesn't run into neighbouring layers.
+function fitWidth(t, n, runs) {
+  if (!(n.hardBreaks || (n.lines <= 1 && !n.clipWidth))) return;
+  t.textAutoResize = 'WIDTH_AND_HEIGHT';
+  var target = n.w + 1;
+  if (t.width <= target * 1.01) return;
+  var lines = t.characters.split('\n'), longest = 0;
+  lines.forEach(function (l) { longest = Math.max(longest, l.length); });
+  if (longest < 2) return;
+  var delta = (target - t.width) / longest;
+  var i = 0;
+  runs.forEach(function (r) {
+    var end = i + r.text.length;
+    if (end > i) {
+      var size = Math.max(1, r.style.size), cur = r.style.letterSpacing || 0;
+      var next = Math.max(cur + delta, cur - size * 0.12); // never squeeze more than 12% of the size
+      t.setRangeLetterSpacing(i, end, { unit: 'PIXELS', value: next });
+    }
+    i = end;
+  });
 }
 
 function buildText(n, parent, parentAbs) {
@@ -326,6 +357,7 @@ function buildText(n, parent, parentAbs) {
     var first = runs[0].style;
     if (first.shadow) t.effects = [shadowEffect({ x: first.shadow.x, y: first.shadow.y, blur: first.shadow.blur, color: first.shadow.color })];
 
+    fitWidth(t, n, runs);
     if (n.hardBreaks) {
       // browser's own line breaks are in the text: don't wrap, keep alignment within the box
       t.textAlignHorizontal = n.align === 'JUSTIFIED' ? 'LEFT' : (n.align || 'LEFT');

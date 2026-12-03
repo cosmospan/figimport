@@ -10,7 +10,7 @@ const { chromium } = require('playwright');
 const sharp = require('sharp');
 const serializePage = require('./serializer');
 
-const SERVER_VERSION = '2026.12.03-7';
+const SERVER_VERSION = '2026.12.03-8';
 const PORT = Number(process.env.PORT || 8787);
 const ALLOW_PRIVATE = process.env.ALLOW_PRIVATE_HOSTS === '1';
 const MAX_CONCURRENT = Number(process.env.MAX_CONCURRENT || 2);
@@ -303,7 +303,15 @@ async function capture({ url, width = 1440, height = 900, screenshot = false, wa
     if (waitMs) await page.waitForTimeout(Math.min(8000, waitMs));
     await page.evaluate(() => {
       for (const a of document.getAnimations ? document.getAnimations() : []) {
-        try { const it = a.effect && a.effect.getComputedTiming().iterations; if (it !== Infinity) a.finish(); } catch (e) { /* not finishable */ }
+        try {
+          // Only time-based, running, finite animations (fade-ins, slide-ins). Scroll/view-driven
+          // animations encode scroll position (finishing them = "scrolled to the bottom"), and
+          // paused or infinite ones have no meaningful end state.
+          const tl = a.timeline;
+          const timeBased = !tl || (typeof DocumentTimeline !== 'undefined' && tl instanceof DocumentTimeline);
+          const it = a.effect && a.effect.getComputedTiming().iterations;
+          if (timeBased && a.playState === 'running' && it !== Infinity && a.playbackRate > 0) a.finish();
+        } catch (e) { /* not finishable */ }
       }
     }).catch(() => {});
     await page.waitForTimeout(150);

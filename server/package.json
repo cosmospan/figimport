@@ -1,0 +1,10 @@
+{
+  "name": "url-to-figma-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Renders a URL in headless Chromium and returns a Figma-ready layer tree",
+  "main": "server.js",
+  "scripts": { "start": "node server.js", "postinstall": "playwright install chromium || true" },
+  "engines": { "node": ">=18" },
+  "dependencies": { "playwright": "^1.48.0", "sharp": "^0.33.5" }
+}

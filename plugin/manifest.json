@@ -1,0 +1,20 @@
+{
+  "name": "URL to Design",
+  "id": "url-to-design-local",
+  "api": "1.0.0",
+  "main": "code.js",
+  "ui": "ui.html",
+  "editorType": [
+    "figma"
+  ],
+  "documentAccess": "dynamic-page",
+  "networkAccess": {
+    "allowedDomains": [
+      "*"
+    ],
+    "reasoning": "The plugin sends the URL you enter to a capture server that you configure (self-hosted, so its domain varies per team).",
+    "devAllowedDomains": [
+      "http://localhost:8787"
+    ]
+  }
+}
